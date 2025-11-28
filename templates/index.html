@@ -1,0 +1,69 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-grid">
+    <div class="panel-left">
+      <h2 class="panel-title">Analyze text sentiment</h2>
+      <p class="lead">Paste a review, tweet or sentence and get a quick sentiment score with top contributing features.</p>
+
+      <form id="predict-form" class="form">
+        <label for="text" class="sr">Text to analyze</label>
+        <textarea id="text" name="text" rows="6" placeholder="Type a review or tweet..."></textarea>
+        <div class="form-row">
+          <button type="submit" class="btn primary">Analyze</button>
+          <button type="button" id="clear" class="btn muted">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel-right">
+      <div id="result" class="card empty">
+        <div class="card-body">
+          <h3 id="label">Awaiting input</h3>
+          <p class="muted">Probability: <span id="prob">—</span></p>
+          <h4>Top contributing features</h4>
+          <ul id="features" class="feature-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+document.getElementById("predict-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = document.getElementById("text").value.trim();
+  if (!text) return;
+  const res = await fetch("/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text })
+  });
+  const data = await res.json();
+  if (data.error) {
+    alert(data.error);
+    return;
+  }
+  const result = document.getElementById("result");
+  result.classList.remove('empty');
+  document.getElementById("label").innerText = data.label;
+  document.getElementById("prob").innerText = (data.probability*100).toFixed(1) + "%";
+  const ul = document.getElementById("features");
+  ul.innerHTML = "";
+  (data.top_features || []).forEach(f => {
+    const li = document.createElement("li");
+    li.innerText = `${f[0]} (${f[1].toFixed(4)})`;
+    ul.appendChild(li);
+  });
+});
+
+document.getElementById('clear').addEventListener('click', () => {
+  document.getElementById('text').value = '';
+  document.getElementById('result').classList.add('empty');
+  document.getElementById('label').innerText = 'Awaiting input';
+  document.getElementById('prob').innerText = '—';
+  document.getElementById('features').innerHTML = '';
+});
+</script>
+{% endblock %}
